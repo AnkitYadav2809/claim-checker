@@ -12,6 +12,8 @@ Give it a reference document and an AI answer. It splits the answer into claims 
 
 It can also flag **required facts the answer left out** (`--require`).
 
+**Live demo:** https://ankityadav2809.github.io/claim-checker/ (runs the real `checker.py` in the browser via Pyodide)
+
 Python 3.10+, standard library only. No API keys, no installs.
 
 ## Run it
@@ -89,6 +91,7 @@ After that, the next step would be swapping word overlap for a small local entai
 
 ```
 checker.py        the checker and CLI
+index.html        live demo page (loads checker.py with Pyodide)
 test_checker.py   case tests, unit tests, known-weakness tests
 cases/policy.txt  reference document
 cases/cases.json  example answers with expected verdicts

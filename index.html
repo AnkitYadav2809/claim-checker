@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim Checker</title>
+<style>
+  :root {
+    --bg: #fafaf9; --panel: #ffffff; --text: #1c1917; --muted: #78716c; --border: #e7e5e4;
+    --accent: #2563eb;
+    --ok: #15803d; --ok-bg: #dcfce7; --part: #a16207; --part-bg: #fef9c3;
+    --bad: #b91c1c; --bad-bg: #fee2e2; --none: #57534e; --none-bg: #f5f5f4;
+    --off: #6d28d9; --off-bg: #ede9fe;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0c0a09; --panel: #1c1917; --text: #f5f5f4; --muted: #a8a29e; --border: #292524;
+      --accent: #60a5fa;
+      --ok: #86efac; --ok-bg: #14532d; --part: #fde047; --part-bg: #422006;
+      --bad: #fca5a5; --bad-bg: #450a0a; --none: #d6d3d1; --none-bg: #292524;
+      --off: #c4b5fd; --off-bg: #2e1065;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .sub a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  textarea, input { width: 100%; font: 14px/1.5 ui-monospace, Menlo, monospace; color: var(--text);
+         background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+  textarea { min-height: 220px; resize: vertical; }
+  #answer { min-height: 120px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; align-items: center; }
+  .examples span { color: var(--muted); font-size: 13px; }
+  button { font: inherit; font-size: 13px; cursor: pointer; border-radius: 999px; padding: 4px 12px;
+           border: 1px solid var(--border); background: var(--panel); color: var(--text); }
+  button:hover { border-color: var(--accent); }
+  #run { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 20px;
+         font-weight: 600; font-size: 15px; margin-top: 12px; }
+  #run:disabled { opacity: .5; cursor: wait; }
+  #status { color: var(--muted); font-size: 13px; margin-left: 12px; }
+  #out { margin-top: 24px; }
+  .overall { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+  .claim { background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+           padding: 12px 14px; margin-bottom: 10px; }
+  .claim p { margin: 4px 0; }
+  .why, .ev { color: var(--muted); font-size: 13px; }
+  .ev em { font-style: normal; color: var(--text); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .02em;
+         padding: 2px 8px; border-radius: 6px; margin-right: 6px; }
+  .SUPPORTED { color: var(--ok); background: var(--ok-bg); }
+  .PARTIAL { color: var(--part); background: var(--part-bg); }
+  .CONTRADICTED { color: var(--bad); background: var(--bad-bg); }
+  .UNSUPPORTED { color: var(--none); background: var(--none-bg); }
+  .OFF_TOPIC { color: var(--off); background: var(--off-bg); }
+  .missing { border-left: 3px solid var(--bad); padding-left: 12px; margin-top: 16px; }
+  .score { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Claim Checker</h1>
+  <p class="sub">Paste a reference document and an AI answer. Each claim in the answer is checked against the reference.
+    This page runs the repository's actual <code>checker.py</code> in your browser via Pyodide.
+    <a href="https://github.com/AnkitYadav2809/claim-checker">Source and write-up</a>.</p>
+
+  <div class="grid">
+    <div>
+      <label for="ref">Reference document</label>
+      <textarea id="ref" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <label for="answer">AI answer</label>
+      <textarea id="answer" spellcheck="false"></textarea>
+      <label for="req" style="margin-top:12px">Required facts (optional, one per line)</label>
+      <textarea id="req" spellcheck="false" style="min-height:60px"></textarea>
+    </div>
+  </div>
+
+  <div class="examples" id="examples"><span>Examples:</span></div>
+  <button id="run" disabled>Check answer</button><span id="status">Loading Python…</span>
+  <div id="out"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+
+function render(r) {
+  let html = `<div class="overall">Overall: <span class="tag ${r.overall}">${r.overall}</span></div>`;
+  for (const c of r.claims) {
+    html += `<div class="claim">
+      <p><span class="tag ${c.verdict}">${c.verdict}</span>${esc(c.claim)} <span class="score">score ${c.score.toFixed(2)}</span></p>
+      <p class="why">${esc(c.reason)}</p>
+      ${c.evidence ? `<p class="ev">Closest reference: <em>${esc(c.evidence)}</em></p>` : ""}
+    </div>`;
+  }
+  if (r.missing_facts.length) {
+    html += `<div class="missing"><strong>Required facts the answer left out</strong><ul>` +
+      r.missing_facts.map((f) => `<li>${esc(f)}</li>`).join("") + `</ul></div>`;
+  }
+  $("out").innerHTML = html;
+}
+
+(async () => {
+  try {
+    const [code, policy, cases] = await Promise.all([
+      fetch("checker.py").then((r) => r.text()),
+      fetch("cases/policy.txt").then((r) => r.text()),
+      fetch("cases/cases.json").then((r) => r.json()),
+    ]);
+    $("ref").value = policy;
+    const pick = (c) => {
+      $("answer").value = c.answer;
+      $("req").value = (c.required_facts || []).join("\n");
+      $("ref").value = policy;
+    };
+    for (const c of cases) {
+      const b = document.createElement("button");
+      b.textContent = c.name.replace(/_/g, " ");
+      b.title = c.note;
+      b.onclick = () => { pick(c); $("run").click(); };
+      $("examples").appendChild(b);
+    }
+    pick(cases[3]);
+
+    const py = await loadPyodide();
+    py.FS.writeFile("checker.py", code);
+    py.runPython("import sys; sys.path.insert(0, '.')");
+    const run = py.runPython(`
+import json
+from dataclasses import asdict
+from checker import Checker
+def run(ref, ans, req):
+    return json.dumps(asdict(Checker(ref).check(ans, [r for r in req.splitlines() if r.strip()])))
+run`);
+    $("run").disabled = false;
+    $("status").textContent = "";
+    $("run").onclick = () => render(JSON.parse(run($("ref").value, $("answer").value, $("req").value)));
+    $("run").click();
+  } catch (e) {
+    $("status").textContent = "Failed to load: " + e;
+  }
+})();
+</script>
+</body>
+</html>
