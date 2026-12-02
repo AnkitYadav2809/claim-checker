@@ -1,0 +1,46 @@
+[
+  {
+    "name": "supported",
+    "note": "Restates two policy lines in different words.",
+    "answer": "You can return unused items within 30 days of delivery and get a full refund. The refund goes back to your original payment method within 5 to 7 business days.",
+    "expected_overall": "SUPPORTED",
+    "expected_claims": ["SUPPORTED", "SUPPORTED"]
+  },
+  {
+    "name": "not_supported",
+    "note": "Two invented perks. Shares the word 'return' with the policy but nothing else.",
+    "answer": "Every return comes with a 10% discount code for your next purchase. You can also drop returns off at any of our physical stores.",
+    "expected_overall": "UNSUPPORTED",
+    "expected_claims": ["UNSUPPORTED", "UNSUPPORTED"]
+  },
+  {
+    "name": "in_between",
+    "note": "One claim: the first half is policy, the second half (prepaid label by email) is made up.",
+    "answer": "Unused items can be returned within 30 days for a full refund, and we will email you a prepaid label.",
+    "expected_overall": "PARTIAL",
+    "expected_claims": ["PARTIAL"]
+  },
+  {
+    "name": "contradicts",
+    "note": "Flips a 'cannot' and changes two numbers.",
+    "answer": "Final sale items can be returned like anything else. Return shipping is free for orders over $25. Refunds are issued within 24 hours.",
+    "expected_overall": "CONTRADICTED",
+    "expected_claims": ["CONTRADICTED", "CONTRADICTED", "CONTRADICTED"]
+  },
+  {
+    "name": "off_topic",
+    "note": "Nothing to do with returns.",
+    "answer": "Our company was founded in 2009 by two climbers. We love hiking.",
+    "expected_overall": "OFF_TOPIC",
+    "expected_claims": ["OFF_TOPIC", "OFF_TOPIC"]
+  },
+  {
+    "name": "missing_fact",
+    "note": "True, but leaves out the 30-day window the customer needs to know.",
+    "answer": "Unused items can be returned for a full refund.",
+    "required_facts": ["within 30 days", "original payment method"],
+    "expected_overall": "SUPPORTED",
+    "expected_claims": ["SUPPORTED"],
+    "expected_missing": ["within 30 days", "original payment method"]
+  }
+]

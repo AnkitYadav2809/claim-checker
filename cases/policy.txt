@@ -1,0 +1,11 @@
+Returns and Refunds Policy
+
+Customers can return unused items within 30 days of delivery for a full refund.
+Refunds are issued to the original payment method within 5 to 7 business days after we receive the return.
+Items marked as final sale cannot be returned.
+Return shipping is free for orders over $50.
+For orders under $50, a $6 return shipping fee is deducted from the refund.
+Opened software and gift cards are not eligible for return.
+To start a return, customers must request a return label from the Orders page.
+Exchanges are available for a different size or color of the same item.
+Damaged or defective items can be returned within 90 days of delivery.
